@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="material/Icon_Transparent_m.png" width="128" alt="Debug Window Layout icon">
+</p>
+
 # Debug Window Layout
 
 [![GitHub Release](https://img.shields.io/github/v/release/Zevedei-Partner-Ltd/DebugWindowLayout)](https://github.com/Zevedei-Partner-Ltd/DebugWindowLayout/releases)
