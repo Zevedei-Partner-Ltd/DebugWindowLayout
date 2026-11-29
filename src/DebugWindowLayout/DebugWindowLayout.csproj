@@ -25,6 +25,9 @@
     <UseCodebase>true</UseCodebase>
     <IncludeDebugSymbolsInLocalVSIXDeployment>true</IncludeDebugSymbolsInLocalVSIXDeployment>
   </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Resources\menubar_icon.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectCapability Include="CreateVsixContainer" />
