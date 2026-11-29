@@ -17,6 +17,9 @@ namespace DebugWindowLayout
         private readonly DTE2 _dte;
         private bool _arrangeLoopRunning;
         private bool _arrangeAgain;
+        private bool _nextArrangeRequiresAutoEnabled;
+        private bool _nextArrangeBringsToFront;
+        private int _arrangeGeneration;
 
         public DebugWindowLayoutController(AsyncPackage package, DTE2 dte)
         {
@@ -34,6 +37,24 @@ namespace DebugWindowLayout
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             StartArrangeLoop(requireAutoEnabled: false, bringToFront: true);
+        }
+
+        public void ShiftWindows()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            _arrangeGeneration++;
+            _arrangeAgain = false;
+            _package.JoinableTaskFactory.RunAsync(async delegate
+            {
+                try
+                {
+                    await ShiftWindowsAsync();
+                }
+                catch (Exception ex)
+                {
+                    await ShowMessageAsync("Could not shift debug windows:\n" + ex.Message);
+                }
+            }).FileAndForget("DebugWindowLayout/ShiftWindows");
         }
 
         public void OpenConfig()
@@ -91,6 +112,17 @@ namespace DebugWindowLayout
         {
             ThreadHelper.ThrowIfNotOnUIThread();
 
+            if (_arrangeAgain)
+            {
+                _nextArrangeRequiresAutoEnabled &= requireAutoEnabled;
+                _nextArrangeBringsToFront |= bringToFront;
+            }
+            else
+            {
+                _nextArrangeRequiresAutoEnabled = requireAutoEnabled;
+                _nextArrangeBringsToFront = bringToFront;
+            }
+
             if (_arrangeLoopRunning)
             {
                 _arrangeAgain = true;
@@ -105,7 +137,7 @@ namespace DebugWindowLayout
                     do
                     {
                         _arrangeAgain = false;
-                        await ArrangeWithRetriesAsync(requireAutoEnabled, bringToFront);
+                        await ArrangeWithRetriesAsync(_nextArrangeRequiresAutoEnabled, _nextArrangeBringsToFront, _arrangeGeneration);
                     }
                     while (_arrangeAgain);
                 }
@@ -120,9 +152,12 @@ namespace DebugWindowLayout
             }).FileAndForget("DebugWindowLayout/ArrangeLoop");
         }
 
-        private async Task ArrangeWithRetriesAsync(bool requireAutoEnabled, bool bringToFront)
+        private async Task ArrangeWithRetriesAsync(bool requireAutoEnabled, bool bringToFront, int generation)
         {
             var configPath = await GetConfigPathAsync();
+            if (generation != _arrangeGeneration)
+                return;
+
             var config = LayoutConfig.LoadOrDefault(configPath);
 
             if (!config.Enabled || (requireAutoEnabled && !config.AutoArrangeOnDebug))
@@ -131,9 +166,12 @@ namespace DebugWindowLayout
             var stableIterations = 0;
             var lastFoundCount = -1;
 
-            for (var attempt = 0; attempt < config.RetryCount; attempt++)
+            for (var attempt = 0; attempt < config.RetryCount && generation == _arrangeGeneration; attempt++)
             {
                 var processes = await GetDebuggedProcessesAsync();
+                if (generation != _arrangeGeneration)
+                    return;
+
                 if (processes.Count > 0)
                 {
                     var foundCount = ArrangeOnce(processes, config, bringToFront);
@@ -299,6 +337,94 @@ namespace DebugWindowLayout
             }
 
             return config;
+        }
+
+        private async Task ShiftWindowsAsync()
+        {
+            var processes = await GetDebuggedProcessesAsync();
+            if (processes.Count == 0)
+            {
+                await ShowMessageAsync("No debugged processes found. Start debugging first.");
+                return;
+            }
+
+            var configPath = await GetConfigPathAsync();
+            var config = LayoutConfig.LoadOrDefault(configPath);
+            var monitors = MonitorManager.GetMonitors();
+            if (monitors.Count < 2)
+            {
+                await ShowMessageAsync("At least two monitors are required to shift debug windows.");
+                return;
+            }
+
+            var windows = WindowManager.EnumerateVisibleWindows();
+            var selected = new List<WindowInfo>();
+            var assigned = new HashSet<IntPtr>();
+            foreach (var rule in config.Rules)
+            {
+                var window = WindowManager.FindForRule(rule, processes, windows, assigned);
+                if (window != null && assigned.Add(window.Handle))
+                    selected.Add(window);
+            }
+
+            foreach (var match in WindowManager.MatchWindowsToProcesses(processes, windows, assigned))
+            {
+                if (assigned.Add(match.Window.Handle))
+                    selected.Add(match.Window);
+            }
+
+            if (selected.Count == 0)
+            {
+                await ShowMessageAsync("No visible windows of the debugged processes were found.");
+                return;
+            }
+
+            var failed = 0;
+            foreach (var window in selected)
+            {
+                if (NativeMethods.IsIconic(window.Handle))
+                    NativeMethods.ShowWindow(window.Handle, NativeMethods.SW_RESTORE);
+
+                var source = MonitorManager.GetMonitorForWindow(monitors, window.Handle);
+                var index = -1;
+                for (var i = 0; i < monitors.Count; i++)
+                {
+                    if (monitors[i].Handle == source.Handle)
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
+                if (index < 0 || !NativeMethods.GetWindowRect(window.Handle, out var nativeRect))
+                {
+                    failed++;
+                    continue;
+                }
+
+                var destination = monitors[(index + 1) % monitors.Count];
+                var sourceArea = config.UseWorkingArea ? source.WorkingArea : source.Bounds;
+                var targetArea = config.UseWorkingArea ? destination.WorkingArea : destination.Bounds;
+                if (sourceArea.Width <= 0 || sourceArea.Height <= 0 || targetArea.Width <= 0 || targetArea.Height <= 0)
+                {
+                    failed++;
+                    continue;
+                }
+
+                var rect = Rect.FromNative(nativeRect);
+                var target = new Rect
+                {
+                    Left = targetArea.Left + (int)Math.Round((double)(rect.Left - sourceArea.Left) * targetArea.Width / sourceArea.Width),
+                    Top = targetArea.Top + (int)Math.Round((double)(rect.Top - sourceArea.Top) * targetArea.Height / sourceArea.Height),
+                    Right = targetArea.Left + (int)Math.Round((double)(rect.Right - sourceArea.Left) * targetArea.Width / sourceArea.Width),
+                    Bottom = targetArea.Top + (int)Math.Round((double)(rect.Bottom - sourceArea.Top) * targetArea.Height / sourceArea.Height)
+                };
+                if (!WindowManager.MoveWindow(window, target, restoreBeforeMove: true))
+                    failed++;
+            }
+
+            if (failed > 0)
+                await ShowMessageAsync("Could not shift " + failed + " of " + selected.Count + " debug window(s).");
         }
 
         private async Task CaptureWindowsAsync()

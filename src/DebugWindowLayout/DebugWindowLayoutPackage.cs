@@ -25,6 +25,7 @@ namespace DebugWindowLayout
         private const int OpenConfigCommandId = 0x0101;
         private const int OpenOptionsCommandId = 0x0102;
         private const int CaptureWindowsCommandId = 0x0103;
+        private const int ShiftWindowsCommandId = 0x0104;
 
         private DTE2 _dte;
         private DebuggerEvents _debuggerEvents;
@@ -48,6 +49,10 @@ namespace DebugWindowLayout
                 commandService.AddCommand(new MenuCommand(
                     (s, e) => _controller.ArrangeNow(),
                     new CommandID(CommandSet, ArrangeNowCommandId)));
+
+                commandService.AddCommand(new MenuCommand(
+                    (s, e) => _controller.ShiftWindows(),
+                    new CommandID(CommandSet, ShiftWindowsCommandId)));
 
                 commandService.AddCommand(new MenuCommand(
                     (s, e) => _controller.CaptureWindows(),

@@ -70,10 +70,17 @@ In the experimental instance, open your normal multi-project solution and start 
 The extension adds these commands in a dedicated submenu under **Extensions**:
 
 - `Debug Window Layout: Arrange Now`
+- `Debug Window Layout: Move Windows to Next Monitor`
 - `Debug Window Layout: Capture Active Windows`
 - `Debug Window Layout: Open Config`
 
 When debugging starts, the extension automatically tries to arrange the visible windows.
+
+### Move windows to the next monitor
+
+Choose `Extensions > Debug Window Layout > Move Windows to Next Monitor` while debugging to move each matched window to the next available display, ordered by Windows display number. The last display wraps around to the first. Each window keeps its position and size relative to the monitor's working area (or full bounds when `useWorkingArea` is disabled), scaling to the destination display. Minimized and maximized windows are restored. At least two displays are required.
+
+This is temporary and does not change `.vsdebuglayout.json`; `Arrange Now` reapplies the configured layout. A pending automatic arrange is stopped so it does not undo the move.
 
 ### No config file
 
