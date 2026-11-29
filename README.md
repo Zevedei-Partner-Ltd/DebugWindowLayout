@@ -14,7 +14,7 @@
 
 A small in-process Visual Studio VSIX that automatically arranges windows belonging to processes currently being debugged.
 
-It targets the stable Visual Studio 17.x SDK API surface. Visual Studio 2026 supports 17.x extension APIs and accepts a VSIX installation target with lower bound `17.0`, so the same extension can run in Visual Studio 2022 and Visual Studio 2026.
+Separate VSIX packages target Visual Studio 2019 16.11 and Visual Studio 2022/2026. The projects share the same source code but use the SDK and installation targets appropriate for each Visual Studio version.
 
 
 ![Screenshot](material/Screenshots/image__3.png)
@@ -49,25 +49,30 @@ Prerequisites on Windows:
 1. Visual Studio 2026 (or 2022) with the **Visual Studio extension development** workload.
 2. .NET Framework 4.8 targeting pack.
 
-Then either open `DebugWindowLayout.sln` and build Release, or run from PowerShell:
+Run from PowerShell to build both release packages:
 
 ```powershell
 .\build.ps1
 ```
 
-`build.ps1` locates the installed Visual Studio/MSBuild through `vswhere`. To build and immediately open the VSIX installer:
+The script locates Visual Studio/MSBuild through `vswhere`, checks that both project and VSIX manifest versions match, and copies both packages to the root `publish` directory:
+
+- Visual Studio 2022/2026: `publish\DebugWindowLayout.vsix`
+- Visual Studio 2019 16.11: `publish\DebugWindowLayout.VS2019.vsix`
+
+Install the package matching the target IDE. `build-and-install.ps1` builds both packages and opens the 2022/2026 VSIX installer. Alternatively, open `DebugWindowLayout.sln` and build Release, or use `build.cmd` from a **Developer Command Prompt for VS 2026**; these build only the 2022/2026 package and do not copy it to `publish`.
+
+To build only the Visual Studio 2019 package, run full MSBuild with restore from a Visual Studio Developer Command Prompt:
 
 ```powershell
-.\build-and-install.ps1
+msbuild src\DebugWindowLayout.VS2019\DebugWindowLayout.VS2019.csproj /restore /t:Rebuild /p:Configuration=Release
 ```
-
-Alternatively use `build.cmd` from a **Developer Command Prompt for VS 2026**. The VSIX is produced under `src\DebugWindowLayout\bin\Release\`.
 
 ## Test the extension
 
 Open the solution and press F5. Visual Studio starts an Experimental Instance with the extension installed.
 
-In the experimental instance, open your normal multi-project solution and start debugging.
+In the experimental instance, open your normal multi-project solution and start debugging. Verify installation, the Extensions submenu, and window arrangement separately in Visual Studio 2019, 2022, and 2026 when changing compatibility.
 
 ## Usage
 
