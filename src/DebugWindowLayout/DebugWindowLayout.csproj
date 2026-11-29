@@ -13,9 +13,9 @@
     <Company>Zevedei &amp; Partner Ltd.</Company>
     <Copyright>Copyright © 2026</Copyright>
     <!-- Must match the version in source.extension.vsixmanifest -->
-    <Version>1.0.7</Version>
-    <AssemblyVersion>1.0.7.0</AssemblyVersion>
-    <FileVersion>1.0.7.0</FileVersion>
+    <Version>1.0.8</Version>
+    <AssemblyVersion>1.0.8.0</AssemblyVersion>
+    <FileVersion>1.0.8.0</FileVersion>
     <ComVisible>false</ComVisible>
 
     <!-- VSIX settings -->
