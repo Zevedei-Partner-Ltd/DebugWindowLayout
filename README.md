@@ -1,20 +1,34 @@
 <p align="center">
-  <img src="material/Icon_Transparent_m.png" width="128" alt="Debug Window Layout icon">
+  <picture>
+        <img src="material/Icon_Transparent_m.png" width="128" alt="Debug Window Layout icon" />
+  </picture>
+  <h1 align="center">Debug Window Layout</h1>
+  <p align="center">
+     <a href="https://github.com/Zevedei-Partner-Ltd/DebugWindowLayout/releases"><img src="https://img.shields.io/github/v/release/Zevedei-Partner-Ltd/DebugWindowLayout" alt="Release" /><a/>
+     <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://img.shields.io/badge/Visual_Studio_Marketplace-Download-Green" alt="Release" /><a/>
+     <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/version/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
+     <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/installs/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
+     <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/rating/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
+
+   <br/>
+   <p align="center">
+       <a href="https://zevedei.uk"><img src="https://img.shields.io/badge/We_are-Zevedei_and_Partner_Ltd-blue" alt="Release" /><a/>
+   </p>
+  </p>
 </p>
+<br />
 
-# Debug Window Layout
 
-[![GitHub Release](https://img.shields.io/github/v/release/Zevedei-Partner-Ltd/DebugWindowLayout)](https://github.com/Zevedei-Partner-Ltd/DebugWindowLayout/releases)
-[![Static Badge](https://img.shields.io/badge/Visual_Studio_Marketplace-Download-Green)](https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout)
-[![Static Badge](https://vsmarketplacebadges.dev/version/ZevedeiPartnerLtd.debugwindowlayout.svg)](https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout)
+![Markup](material/markup_2.png)
 
-[![Static Badge](https://vsmarketplacebadges.dev/installs/ZevedeiPartnerLtd.debugwindowlayout.svg)](https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout)
-[![Static Badge](https://vsmarketplacebadges.dev/rating/ZevedeiPartnerLtd.debugwindowlayout.svg)](https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout)
 
+## Overview
 
 A small in-process Visual Studio VSIX that automatically arranges windows belonging to processes currently being debugged.
 
 It targets the stable Visual Studio 17.x SDK API surface. Visual Studio 2026 supports 17.x extension APIs and accepts a VSIX installation target with lower bound `17.0`, so the same extension can run in Visual Studio 2022 and Visual Studio 2026.
+
+## Screenshots
 
 
 ![Screenshot](material/Screenshots/image__3.png)
