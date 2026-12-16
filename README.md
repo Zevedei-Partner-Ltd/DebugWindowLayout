@@ -8,10 +8,11 @@
      <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://img.shields.io/badge/Visual_Studio_Marketplace-Download-Green" alt="Release" /><a/>
      <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/version/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
      <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/installs/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
-     <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/rating/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
-
+    
    <br/>
    <p align="center">
+       <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://vsmarketplacebadges.dev/rating/ZevedeiPartnerLtd.debugwindowlayout.svg" alt="Release" /><a/>
+       <a href="https://marketplace.visualstudio.com/items?itemName=ZevedeiPartnerLtd.debugwindowlayout"><img src="https://img.shields.io/badge/Visual_Studio-2022/2026-Green" alt="Release" /><a/>
        <a href="https://zevedei.uk"><img src="https://img.shields.io/badge/We_are-Zevedei_and_Partner_Ltd-blue" alt="Release" /><a/>
    </p>
   </p>
