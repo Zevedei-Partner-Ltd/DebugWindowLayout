@@ -71,7 +71,7 @@ Then either open `DebugWindowLayout.sln` and build Release, or run from PowerShe
 .\build.ps1
 ```
 
-`build.ps1` locates the installed Visual Studio/MSBuild through `vswhere`. To build and immediately open the VSIX installer:
+`build.ps1` locates the installed Visual Studio/MSBuild through `vswhere` and copies the package to `publish\DWL_<version>.vsix` (for example `publish\DWL_1.1.1.vsix`), so each build keeps a version-stamped artifact. To build and immediately open the VSIX installer:
 
 ```powershell
 .\build-and-install.ps1
