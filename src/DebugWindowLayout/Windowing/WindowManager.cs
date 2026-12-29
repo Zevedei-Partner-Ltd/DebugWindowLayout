@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace DebugWindowLayout
@@ -122,9 +123,10 @@ namespace DebugWindowLayout
         }
 
         /// <summary>
-        /// Moves a window to the given bounds and optionally brings it to the foreground.
+        /// Moves a window so that its visible frame ends up at the given bounds and optionally
+        /// brings it to the foreground.
         /// </summary>
-        public static bool MoveWindow(WindowInfo window, Rect bounds, bool restoreBeforeMove, bool bringToFront = false)
+        public static bool MoveWindow(WindowInfo window, Rect visibleBounds, bool restoreBeforeMove, bool bringToFront = false)
         {
             if (window == null || window.Handle == IntPtr.Zero)
                 return false;
@@ -136,19 +138,75 @@ namespace DebugWindowLayout
                 ? NativeMethods.SWP_SHOWWINDOW
                 : NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW;
 
+            // SetWindowPos positions the frame rect, which is larger than the visible window,
+            // so the visible target has to be grown by the invisible border first.
+            var frame = ToFrameRect(window.Handle, visibleBounds);
             var moved = NativeMethods.SetWindowPos(
                 window.Handle,
                 bringToFront ? NativeMethods.HWND_TOP : IntPtr.Zero,
-                bounds.Left,
-                bounds.Top,
-                Math.Max(100, bounds.Width),
-                Math.Max(80, bounds.Height),
+                frame.Left,
+                frame.Top,
+                Math.Max(100, frame.Width),
+                Math.Max(80, frame.Height),
                 flags);
 
             if (moved && bringToFront)
                 BringToFront(window.Handle);
 
             return moved;
+        }
+
+        /// <summary>
+        /// Reads the rectangle the user actually sees. GetWindowRect reports a larger rect because
+        /// of the invisible resize border, so the DWM extended frame bounds are preferred.
+        /// </summary>
+        public static bool TryGetVisibleBounds(IntPtr windowHandle, out Rect bounds)
+        {
+            if (TryGetExtendedFrameBounds(windowHandle, out bounds))
+                return true;
+
+            if (NativeMethods.GetWindowRect(windowHandle, out var frame))
+            {
+                bounds = Rect.FromNative(frame);
+                return true;
+            }
+
+            bounds = default(Rect);
+            return false;
+        }
+
+        private static Rect ToFrameRect(IntPtr windowHandle, Rect visibleBounds)
+        {
+            if (!NativeMethods.GetWindowRect(windowHandle, out var frameRect))
+                return visibleBounds;
+            if (!TryGetExtendedFrameBounds(windowHandle, out var visibleRect))
+                return visibleBounds;
+
+            var frame = Rect.FromNative(frameRect);
+            var left = Math.Max(0, visibleRect.Left - frame.Left);
+            var top = Math.Max(0, visibleRect.Top - frame.Top);
+            var right = Math.Max(0, frame.Right - visibleRect.Right);
+            var bottom = Math.Max(0, frame.Bottom - visibleRect.Bottom);
+
+            return new Rect
+            {
+                Left = visibleBounds.Left - left,
+                Top = visibleBounds.Top - top,
+                Right = visibleBounds.Right + right,
+                Bottom = visibleBounds.Bottom + bottom
+            };
+        }
+
+        private static bool TryGetExtendedFrameBounds(IntPtr windowHandle, out Rect bounds)
+        {
+            var result = NativeMethods.DwmGetWindowAttribute(
+                windowHandle,
+                NativeMethods.DWMWA_EXTENDED_FRAME_BOUNDS,
+                out var rect,
+                Marshal.SizeOf(typeof(NativeMethods.RECT)));
+
+            bounds = result == 0 ? Rect.FromNative(rect) : default(Rect);
+            return result == 0;
         }
 
         /// <summary>

@@ -28,7 +28,7 @@ namespace DebugWindowLayout
 
         [Category("Layout")]
         [DisplayName("Margin")]
-        [Description("Inner spacing in pixels between windows and monitor edges.")]
+        [Description("Visible spacing in pixels between neighbouring windows and between windows and the monitor edge. Measured on the drawn window frame.")]
         [DefaultValue(8)]
         public int Margin { get; set; } = 8;
 

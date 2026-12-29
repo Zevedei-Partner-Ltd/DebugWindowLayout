@@ -54,7 +54,7 @@ The **Debug Window Layout** plugin helps when debugging multiple processes in Vi
 - Reads all `DTE.Debugger.DebuggedProcesses` PIDs.
 - Finds top-level windows owned by those PIDs.
 - For console apps, also falls back to matching the visible window title, because the actual HWND may be owned by `conhost.exe` / OpenConsole instead of the debugged EXE.
-- Moves/restores windows with Win32 `SetWindowPos`.
+- Moves/restores windows with Win32 `SetWindowPos`, compensating the invisible resize border so the drawn window frame lands on the target.
 - Supports multiple monitors and normalized custom bounds.
 - Stores configuration per solution in `.vsdebuglayout.json`.
 
@@ -199,6 +199,18 @@ Or use arbitrary normalized coordinates:
 ```
 
 `monitor` and `targetMonitor` are intended to correspond to Windows `DISPLAY1`, `DISPLAY2`, etc.
+
+### Spacing between windows
+
+`margin` is the visible spacing in pixels: it is kept between neighbouring windows *and* between a window and the edge of its monitor area. With `"margin": 8`, two windows in adjacent zones sit 8 px apart and the outer windows sit 8 px from the monitor edge — the value is never doubled between two windows.
+
+Windows draws the visible frame a few pixels inside the rectangle that `GetWindowRect` reports, because that rect includes an invisible resize border. The extension measures that border per window through `DWMWA_EXTENDED_FRAME_BOUNDS` and compensates for it, so `SetWindowPos` positions what you actually see and `"margin": 0` really is edge to edge.
+
+Spacing values are physical screen pixels, so the same number looks smaller on a display scaled to 150 % or 200 %.
+
+### If spacing changes have no effect
+
+From version 1.1.1 on, `margin` is the visible gap described above; earlier builds inset every window on all four sides, which doubled the spacing between two windows and left a gap even with `"margin": 0`. A Visual Studio instance that still has an older VSIX installed keeps that old behaviour, no matter what the source says. Rebuild and reinstall the extension (`.\build.ps1` then `.\build-and-install.ps1`, or press F5 for the experimental instance) and check the installed version under **Extensions > Manage Extensions**.
 
 ## Windows Terminal caveat
 

@@ -8,6 +8,7 @@ namespace DebugWindowLayout
     {
         public const int MONITORINFOF_PRIMARY = 0x00000001;
         public const int SW_RESTORE = 9;
+        public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         public const uint SWP_NOZORDER = 0x0004;
         public const uint SWP_NOACTIVATE = 0x0010;
         public const uint SWP_SHOWWINDOW = 0x0040;
@@ -81,6 +82,11 @@ namespace DebugWindowLayout
 
         [DllImport("user32.dll")]
         public static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+        // Returns the rectangle that is actually drawn, excluding the invisible resize border
+        // that GetWindowRect adds on the left, right and bottom side.
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT

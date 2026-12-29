@@ -435,7 +435,7 @@ namespace DebugWindowLayout
                     }
                 }
 
-                if (index < 0 || !NativeMethods.GetWindowRect(window.Handle, out var nativeRect))
+                if (index < 0 || !WindowManager.TryGetVisibleBounds(window.Handle, out var rect))
                 {
                     failed++;
                     continue;
@@ -450,7 +450,6 @@ namespace DebugWindowLayout
                     continue;
                 }
 
-                var rect = Rect.FromNative(nativeRect);
                 var target = new Rect
                 {
                     Left = targetArea.Left + (int)Math.Round((double)(rect.Left - sourceArea.Left) * targetArea.Width / sourceArea.Width),
@@ -548,10 +547,9 @@ namespace DebugWindowLayout
             IReadOnlyList<MonitorInfo> monitors)
         {
             var window = match.Window;
-            if (!NativeMethods.GetWindowRect(window.Handle, out var nativeRect))
+            if (!WindowManager.TryGetVisibleBounds(window.Handle, out var rect))
                 return null;
 
-            var rect = Rect.FromNative(nativeRect);
             var monitor = MonitorManager.GetMonitorForWindow(monitors, window.Handle)
                 ?? MonitorManager.SelectMonitor(monitors, config.TargetMonitor);
             if (monitor == null)
@@ -561,14 +559,10 @@ namespace DebugWindowLayout
             if (area.Width <= 0 || area.Height <= 0)
                 return null;
 
-            // Compensate the configured margin so re-applying the rule reproduces the captured rectangle.
-            var bounds = new NormalizedBounds
-            {
-                X = (double)(rect.Left - area.Left - config.Margin) / area.Width,
-                Y = (double)(rect.Top - area.Top - config.Margin) / area.Height,
-                Width = (double)(rect.Width + 2 * config.Margin) / area.Width,
-                Height = (double)(rect.Height + 2 * config.Margin) / area.Height
-            }.Clamp();
+            // Inverse of the placement math so re-applying the rule reproduces the captured rectangle.
+            var bounds = ToNormalizedBounds(area, rect, config.Margin);
+            if (bounds == null)
+                return null;
 
             var rule = new LayoutRule
             {
@@ -672,13 +666,25 @@ namespace DebugWindowLayout
                 bounds.Width,
                 bounds.Height);
 
+        /// <summary>
+        /// Converts normalized bounds of an area into pixels. The configured margin is the spacing
+        /// the user expects to see: it is kept between neighbouring windows and between a window
+        /// and the edge of the area. Every cell therefore reserves half of it on each side, inside
+        /// an area that is already inset by the other half.
+        /// </summary>
         private static Rect ToPixelBounds(Rect area, NormalizedBounds normalized, int margin)
         {
             normalized = normalized.Clamp();
-            var left = area.Left + (int)Math.Round(area.Width * normalized.X) + margin;
-            var top = area.Top + (int)Math.Round(area.Height * normalized.Y) + margin;
-            var right = area.Left + (int)Math.Round(area.Width * (normalized.X + normalized.Width)) - margin;
-            var bottom = area.Top + (int)Math.Round(area.Height * (normalized.Y + normalized.Height)) - margin;
+            var half = SpacingHalf(area, margin);
+            var innerLeft = area.Left + half;
+            var innerTop = area.Top + half;
+            var innerWidth = area.Width - 2 * half;
+            var innerHeight = area.Height - 2 * half;
+
+            var left = (int)Math.Round(innerLeft + innerWidth * normalized.X + half);
+            var top = (int)Math.Round(innerTop + innerHeight * normalized.Y + half);
+            var right = (int)Math.Round(innerLeft + innerWidth * (normalized.X + normalized.Width) - half);
+            var bottom = (int)Math.Round(innerTop + innerHeight * (normalized.Y + normalized.Height) - half);
 
             return new Rect
             {
@@ -687,6 +693,38 @@ namespace DebugWindowLayout
                 Right = Math.Max(left + 100, right),
                 Bottom = Math.Max(top + 80, bottom)
             };
+        }
+
+        /// <summary>
+        /// Half of the configured spacing, never large enough to collapse the target area.
+        /// </summary>
+        private static double SpacingHalf(Rect area, int margin)
+        {
+            var limit = Math.Min(area.Width, area.Height) / 4.0;
+            return Math.Max(0, Math.Min(margin / 2.0, limit));
+        }
+
+        /// <summary>
+        /// Inverse of <see cref="ToPixelBounds"/>: turns a captured visible rectangle back into
+        /// normalized bounds so re-applying the rule reproduces the captured position and size.
+        /// </summary>
+        private static NormalizedBounds ToNormalizedBounds(Rect area, Rect rect, int margin)
+        {
+            var half = SpacingHalf(area, margin);
+            var innerLeft = area.Left + half;
+            var innerTop = area.Top + half;
+            var innerWidth = area.Width - 2 * half;
+            var innerHeight = area.Height - 2 * half;
+            if (innerWidth <= 0 || innerHeight <= 0)
+                return null;
+
+            return new NormalizedBounds
+            {
+                X = (rect.Left - half - innerLeft) / innerWidth,
+                Y = (rect.Top - half - innerTop) / innerHeight,
+                Width = (rect.Width + 2 * half) / innerWidth,
+                Height = (rect.Height + 2 * half) / innerHeight
+            }.Clamp();
         }
 
         private sealed class RulePlacement
