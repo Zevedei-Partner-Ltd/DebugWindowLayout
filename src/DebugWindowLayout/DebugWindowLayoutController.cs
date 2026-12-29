@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -217,7 +218,7 @@ namespace DebugWindowLayout
             bool bringToFront)
         {
             var assigned = new HashSet<IntPtr>();
-            var moved = 0;
+            var placements = new List<RulePlacement>();
 
             foreach (var rule in config.Rules)
             {
@@ -227,17 +228,55 @@ namespace DebugWindowLayout
 
                 var monitor = MonitorManager.SelectMonitor(monitors, rule.Monitor ?? config.TargetMonitor);
                 var area = config.UseWorkingArea ? monitor.WorkingArea : monitor.Bounds;
-                var normalized = rule.Bounds?.Clamp() ?? ZoneToBounds(rule.Zone);
-                var target = ToPixelBounds(area, normalized, config.Margin);
+                var normalized = (rule.Bounds?.Clamp() ?? ZoneToBounds(rule.Zone)).Clamp();
 
-                if (WindowManager.MoveWindow(window, target, config.RestoreBeforeMove, bringToFront))
+                assigned.Add(window.Handle);
+                placements.Add(new RulePlacement
                 {
-                    assigned.Add(window.Handle);
-                    moved++;
+                    Window = window,
+                    Area = area,
+                    Bounds = normalized,
+                    // Rules pointing at the same zone on the same monitor share that zone.
+                    ShareKey = (monitor.DeviceName ?? monitor.Handle.ToString()) + "|" + BoundsKey(normalized)
+                });
+            }
+
+            return ApplyPlacements(placements, config, bringToFront);
+        }
+
+        private int ApplyPlacements(List<RulePlacement> placements, LayoutConfig config, bool bringToFront)
+        {
+            var moved = 0;
+
+            foreach (var group in placements.GroupBy(p => p.ShareKey, StringComparer.Ordinal))
+            {
+                var sharing = group.ToList();
+                if (sharing.Count == 1)
+                {
+                    if (MoveWindow(sharing[0], sharing[0].Bounds, config, bringToFront))
+                        moved++;
+                    continue;
+                }
+
+                var first = sharing[0];
+                var zonePixels = ToPixelBounds(first.Area, first.Bounds, config.Margin);
+                // Landscape areas are tiled from left to right, portrait areas from top to bottom.
+                var cells = SplitZone(first.Bounds, sharing.Count, zonePixels.Width >= zonePixels.Height);
+
+                for (var i = 0; i < sharing.Count; i++)
+                {
+                    if (MoveWindow(sharing[i], cells[i], config, bringToFront))
+                        moved++;
                 }
             }
 
             return moved;
+        }
+
+        private static bool MoveWindow(RulePlacement placement, NormalizedBounds bounds, LayoutConfig config, bool bringToFront)
+        {
+            var target = ToPixelBounds(placement.Area, bounds, config.Margin);
+            return WindowManager.MoveWindow(placement.Window, target, config.RestoreBeforeMove, bringToFront);
         }
 
         private int ArrangeAutoGrid(
@@ -590,6 +629,49 @@ namespace DebugWindowLayout
         private static NormalizedBounds B(double x, double y, double width, double height) =>
             new NormalizedBounds { X = x, Y = y, Width = width, Height = height };
 
+        /// <summary>
+        /// Splits a zone that several windows share. The tiles run side by side when the zone is
+        /// wider than tall (landscape display) and stack top to bottom when it is taller than wide.
+        /// </summary>
+        private static List<NormalizedBounds> SplitZone(NormalizedBounds zone, int count, bool sideBySide)
+        {
+            var cells = new List<NormalizedBounds>();
+            if (count <= 1)
+            {
+                cells.Add(zone);
+                return cells;
+            }
+
+            var longSide = (int)Math.Ceiling(Math.Sqrt(count));
+            var shortSide = (int)Math.Ceiling((double)count / longSide);
+            var columns = sideBySide ? longSide : shortSide;
+            var rows = sideBySide ? shortSide : longSide;
+
+            for (var i = 0; i < count; i++)
+            {
+                var column = i % columns;
+                var row = i / columns;
+                cells.Add(new NormalizedBounds
+                {
+                    X = zone.X + zone.Width * column / columns,
+                    Y = zone.Y + zone.Height * row / rows,
+                    Width = zone.Width / columns,
+                    Height = zone.Height / rows
+                });
+            }
+
+            return cells;
+        }
+
+        private static string BoundsKey(NormalizedBounds bounds) =>
+            string.Format(
+                CultureInfo.InvariantCulture,
+                "{0:0.####},{1:0.####},{2:0.####},{3:0.####}",
+                bounds.X,
+                bounds.Y,
+                bounds.Width,
+                bounds.Height);
+
         private static Rect ToPixelBounds(Rect area, NormalizedBounds normalized, int margin)
         {
             normalized = normalized.Clamp();
@@ -605,6 +687,14 @@ namespace DebugWindowLayout
                 Right = Math.Max(left + 100, right),
                 Bottom = Math.Max(top + 80, bottom)
             };
+        }
+
+        private sealed class RulePlacement
+        {
+            public WindowInfo Window { get; set; }
+            public Rect Area { get; set; }
+            public NormalizedBounds Bounds { get; set; }
+            public string ShareKey { get; set; }
         }
 
         private async Task ShowMessageAsync(string message)

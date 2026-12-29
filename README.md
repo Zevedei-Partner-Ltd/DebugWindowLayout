@@ -163,6 +163,25 @@ Supported zones:
 
 `Full`, `Left`, `Right`, `Top`, `Bottom`, `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`.
 
+### Sharing a zone
+
+Several rules may point at the same zone on the same monitor — for example two services that both
+belong to `BottomLeft`. Those windows divide the zone instead of stacking on top of each other. The
+tiling follows the orientation of the zone: on a landscape monitor the windows are placed side by
+side, on a portrait monitor they are stacked from top to bottom. More than three windows in one zone
+are arranged in a compact grid (two columns for a landscape zone, two rows for a portrait one).
+
+```json
+{
+  "rules": [
+    { "process": "PaymentService", "zone": "BottomLeft" },
+    { "process": "Worker",         "zone": "BottomLeft" }
+  ]
+}
+```
+
+Two rules with identical `bounds` share that rectangle the same way.
+
 A rule can override the monitor:
 
 ```json
