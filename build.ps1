@@ -27,7 +27,7 @@ if (-not $vsix) {
 
 Write-Host "VSIX: $($vsix.FullName)"
 
-# Copy the package to publish\ named after the version it was built with, e.g. DWL_1.1.1.vsix.
+# Copy the package to publish\ named after the version it was built with, e.g. DebugWindowLayout_1.1.1.vsix.
 function Get-VsixVersion([string]$path) {
     try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -57,7 +57,7 @@ if (-not $version) {
 if ($version) {
     $publishDir = Join-Path $PSScriptRoot 'publish'
     New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
-    $published = Join-Path $publishDir "DWL_$version.vsix"
+    $published = Join-Path $publishDir "DebugWindowLayout_$version.vsix"
     Copy-Item -Path $vsix.FullName -Destination $published -Force
     Write-Host "Published: $published"
 } else {
